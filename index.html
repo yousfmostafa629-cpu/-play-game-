@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>أسطورة خوفو - يوسف مصطفى</title>
+    <style>
+        :root {
+            --gold: #ffd700;
+            --turquoise: #40e0d0;
+            --ruby: #e34234;
+            --lapis: #2b65ec;
+        }
+        body { 
+            background: #050300; margin: 0; display: flex; align-items: center; 
+            justify-content: center; min-height: 100vh; color: var(--gold); 
+            font-family: 'Segoe UI', Tahoma, sans-serif; overflow: hidden; touch-action: none;
+        }
+        #game-container { 
+            position: relative; width: 100%; max-width: 400px; height: 600px; 
+            border: 3px solid var(--gold); border-radius: 15px; 
+            background: #000; box-shadow: 0 0 50px rgba(255, 215, 0, 0.3); 
+            overflow: hidden; margin: 10px;
+        }
+        canvas { display: block; position: relative; z-index: 5; background: transparent; width: 100%; height: 100%; }
+
+        #stage-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover; background-position: center;
+            filter: brightness(0.4); transition: 1s ease-in-out; z-index: 1;
+        }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            z-index: 30; text-align: center; background: rgba(0,0,0,0.85);
+        }
+
+        h1 { font-size: 32px; text-shadow: 2px 2px 10px #000; margin-bottom: 5px; color: var(--gold); }
+        
+        .info-card {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid var(--gold);
+            padding: 12px; border-radius: 15px; width: 85%;
+            margin-bottom: 15px; box-shadow: inset 0 0 15px rgba(255, 215, 0, 0.2);
+        }
+        .info-card p { margin: 5px 0; color: #fff; font-size: 15px; }
+        .highlight { color: var(--gold); font-weight: bold; font-size: 18px; }
+        .teacher { color: var(--turquoise); font-weight: bold; }
+        .school { font-size: 13px; opacity: 0.9; border-top: 1px solid rgba(255,215,0,0.3); padding-top: 5px; margin-top: 8px !important; }
+
+        .menu-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 90%; }
+        .full-btn { grid-column: span 2; }
+        
+        button {
+            background: var(--gold); color: #000; border: 2px solid #fff; padding: 10px;
+            font-size: 15px; font-weight: bold; cursor: pointer; border-radius: 50px; transition: 0.3s;
+        }
+        button:hover { transform: scale(1.05); background: #fff; }
+
+        #stageMenu { display: none; overflow-y: auto; padding-top: 40px; }
+        .stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 15px; width: 100%; box-sizing: border-box;}
+        .stage-btn { padding: 10px; font-size: 11px; background: #222; color: var(--gold); border: 1px solid var(--gold); border-radius: 8px; }
+
+        .stats {
+            position: absolute; top: 0; width: 100%; display: flex; 
+            justify-content: space-around; font-weight: bold; z-index: 20;
+            background: rgba(0,0,0,0.6); padding: 8px 0; border-bottom: 1px solid var(--gold); font-size: 14px;
+        }
+
+        #resultScreen { display: none; }
+        .trophy { font-size: 50px; margin-bottom: 10px; }
+
+        .footer-credits {
+            position: absolute; bottom: 5px; width: 100%; text-align: center;
+            font-size: 9px; color: rgba(255, 215, 0, 0.5); z-index: 25;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="stage-bg"></div>
+    <div class="stats">
+        <span>المرحلة: <span id="displayStage">1</span></span>
+        <span>النقاط: <span id="score">0</span></span>
+    </div>
+
+    <div id="startScreen" class="overlay">
+        <h1>أساطير خوفو</h1>
+        <div class="info-card">
+            <p>عمل الطالب: <span class="highlight">يوسف مصطفى</span></p>
+            <p>تحت إشراف الأستاذة: <span class="teacher">بروين كامل</span></p>
+            <p class="school">مدرسة الفريق عبد الغني الجمسي</p>
+        </div>
+        <div class="menu-btns">
+            <button class="full-btn" onclick="startGame(1)">ابدأ الرحلة الملكية 𓂀</button>
+            <button onclick="startGame('random')" style="background:var(--ruby); color:white;">لعب عشوائي 🎲</button>
+            <button onclick="showStages()" style="background:var(--lapis); color:white;">خريطة المراحل</button>
+            <button class="full-btn" onclick="shareGame()" style="background:var(--turquoise);">مشاركة الإنجاز 🔗</button>
+        </div>
+    </div>
+
+    <div id="resultScreen" class="overlay">
+        <span id="resultIcon" class="trophy">🏆</span>
+        <h2 id="resultTitle">لوحة الشرف</h2>
+        <div class="info-card">
+            <p id="resultMessage"></p>
+            <p class="highlight">نقاطك: <span id="finalScore">0</span></p>
+        </div>
+        <div class="menu-btns">
+            <button id="retryBtn" class="full-btn" onclick="retryLevel()">المرحلة التالية</button>
+            <button class="full-btn" onclick="backToMain()" style="background:var(--ruby); color:white;">القائمة الرئيسية 🏠</button>
+        </div>
+    </div>
+
+    <div id="stageMenu" class="overlay">
+        <h2 style="color:var(--gold)">غرف الهرم (13)</h2>
+        <div class="stage-grid" id="stageGrid"></div>
+        <button style="width:50%; background:var(--ruby); color:white; margin-bottom: 20px;" onclick="hideStages()">رجوع</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+    <div class="footer-credits">تصميم يوسف مصطفى - إشراف أ. بروين كامل - مدرسة الفريق عبد الغني الجمسي</div>
+</div>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = 400; canvas.height = 600;
+
+    let score = 0, currentStage = 1, gameActive = false, isRandomMode = false;
+    const colors = [ "#40e0d0", "#ffd700", "#e34234", "#2b65ec", "#ffffff" ];
+    const symbols = ["𓂀", "𓅃", "𓋹", "𓃠", "𓆗", "𓇳", "𓃭", "𓆃"];
+
+    const stageData = [
+        { name: "مدخل الهرم", bg: "https://images.unsplash.com/photo-1503177119275-0aa32b3a9368" },
+        { name: "ممر الكهنة", bg: "https://images.unsplash.com/photo-1539760397268-3d2e32ea175b" },
+        { name: "وادي الملوك", bg: "https://images.unsplash.com/photo-1572252009286-268acec5ca0a" },
+        { name: "معبد الأقصر", bg: "https://images.unsplash.com/photo-1568503504139-bf37d292c5bc" },
+        { name: "ضفاف النيل", bg: "https://images.unsplash.com/photo-1506461883276-594a12b11cf3" },
+        { name: "سرداب المومياء", bg: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23" },
+        { name: "قاعة العرش", bg: "https://images.unsplash.com/photo-1599110906885-b60662c995ad" },
+        { name: "كنوز توت", bg: "https://images.unsplash.com/photo-1608958435020-e8a7109ba809" },
+        { name: "محراب حورس", bg: "https://images.unsplash.com/photo-1537420327992-d6e192287183" },
+        { name: "طريق الكباش", bg: "https://images.unsplash.com/photo-1523359346063-d8793b4bd007" },
+        { name: "عين رع", bg: "https://images.unsplash.com/photo-1509023467864-1c59ed9ad580" },
+        { name: "قمة خوفو", bg: "https://images.unsplash.com/photo-1544413647-ad3bc1cc369e" },
+        { name: "الخلود الأبدي", bg: "https://images.unsplash.com/photo-1553913813-2d99d9f0b211" }
+    ];
+
+    let ball = { x: 200, y: 550, dx: 4, dy: -4, radius: 8 };
+    let paddle = { w: 90, h: 12, x: 155 };
+    let bricks = [];
+
+    // تعبئة قائمة المراحل
+    const grid = document.getElementById("stageGrid");
+    stageData.forEach((s, index) => {
+        const btn = document.createElement("button");
+        btn.className = "stage-btn";
+        btn.innerHTML = `${index + 1}. ${s.name}`;
+        btn.onclick = () => startGame(index + 1);
+        grid.appendChild(btn);
+    });
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(freq, type, dur) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type; osc.frequency.value = freq;
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + dur);
+    }
+
+    function createLayout(stage) {
+        bricks = [];
+        const rows = 9, cols = 7;
+        const bW = 48, bH = 22, pad = 6, offT = 65, offL = 15;
+        for(let c=0; c<cols; c++) {
+            bricks[c] = [];
+            for(let r=0; r<rows; r++) {
+                let show = false;
+                if(stage === 'random') show = Math.random() > 0.4;
+                else if(stage === 1) show = r < 3;
+                else if(stage === 2) show = c >= r && c < cols - r;
+                else if(stage === 12) show = true; 
+                else show = (c+r) % 2 === 0 && r < 6;
+
+                if(show) {
+                    bricks[c][r] = { 
+                        x: c*(bW+pad)+offL, y: r*(bH+pad)+offT, 
+                        status: 1, color: colors[r % colors.length],
+                        symbol: symbols[Math.floor(Math.random()*symbols.length)]
+                    };
+                } else { bricks[c][r] = { status: 0 }; }
+            }
+        }
+    }
+
+    function startGame(stage) {
+        isRandomMode = (stage === 'random');
+        currentStage = isRandomMode ? '؟' : stage;
+        score = 0;
+        gameActive = true;
+        document.querySelectorAll('.overlay').forEach(el => el.style.display = 'none');
+        document.getElementById("displayStage").innerText = currentStage;
+        
+        let bgIdx = isRandomMode ? Math.floor(Math.random()*13) : (stage-1);
+        document.getElementById("stage-bg").style.backgroundImage = `url('${stageData[bgIdx].bg}')`;
+        
+        ball.x = 200; ball.y = 500;
+        let speed = 4 + (isRandomMode ? Math.random()*3 : stage * 0.3);
+        ball.dx = (Math.random() > 0.5 ? 1 : -1) * speed;
+        ball.dy = -speed;
+
+        createLayout(stage);
+        if(audioCtx.state === 'suspended') audioCtx.resume();
+        draw();
+    }
+
+    function endLevel(isWin) {
+        gameActive = false;
+        const screen = document.getElementById("resultScreen");
+        screen.style.display = "flex";
+        document.getElementById("finalScore").innerText = score;
+        const retryBtn = document.getElementById("retryBtn");
+
+        if(isWin) {
+            document.getElementById("resultIcon").innerText = "🏆";
+            document.getElementById("resultTitle").innerText = "انتصار ملكي!";
+            document.getElementById("resultMessage").innerText = isRandomMode ? "أبدعت في التحدي العشوائي!" : "مبدع يا يوسف! تم فتح الغرفة التالية.";
+            retryBtn.innerText = "التحدي القادم ➔";
+            retryBtn.onclick = () => isRandomMode ? startGame('random') : startGame(currentStage + 1);
+        } else {
+            document.getElementById("resultIcon").innerText = "💀";
+            document.getElementById("resultTitle").innerText = "حاول مجدداً";
+            document.getElementById("resultMessage").innerText = "لا تستسلم يا يوسف، الهرم يحتاج لشجاعتك.";
+            retryBtn.innerText = "إعادة المحاولة ↻";
+            retryBtn.onclick = () => startGame(isRandomMode ? 'random' : currentStage);
+        }
+    }
+
+    function backToMain() { location.reload(); }
+    function showStages() { document.getElementById("stageMenu").style.display = "flex"; }
+    function hideStages() { document.getElementById("stageMenu").style.display = "none"; }
+
+    function draw() {
+        if(!gameActive) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        let activeBricks = 0;
+        bricks.forEach(col => col.forEach(b => {
+            if(b.status === 1) {
+                activeBricks++;
+                ctx.fillStyle = "rgba(20, 20, 20, 0.8)";
+                ctx.strokeStyle = b.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.roundRect(b.x, b.y, 48, 22, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = b.color; ctx.font = "bold 14px Arial"; ctx.textAlign = "center";
+                ctx.fillText(b.symbol, b.x + 24, b.y + 16);
+
+                if(ball.x > b.x && ball.x < b.x + 48 && ball.y > b.y && ball.y < b.y + 22) {
+                    ball.dy = -ball.dy; ball.dx += (Math.random()-0.5)*2;
+                    b.status = 0; score += 20;
+                    document.getElementById("score").innerText = score;
+                    playSound(300, 'triangle', 0.1);
+                }
+            }
+        }));
+
+        if(activeBricks === 0) endLevel(true);
+
+        ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI*2);
+        ctx.fillStyle = "var(--gold)"; ctx.shadowBlur = 15; ctx.shadowColor = "var(--gold)";
+        ctx.fill(); ctx.shadowBlur = 0;
+
+        ctx.fillStyle = "var(--turquoise)";
+        ctx.beginPath(); ctx.roundRect(paddle.x, canvas.height - 35, paddle.w, paddle.h, 10); ctx.fill();
+
+        if(ball.x + ball.dx > canvas.width - ball.radius || ball.x + ball.dx < ball.radius) ball.dx = -ball.dx;
+        if(ball.y + ball.dy < 50) ball.dy = -ball.dy;
+        else if(ball.y + ball.dy > canvas.height - 40) {
+            if(ball.x > paddle.x && ball.x < paddle.x + paddle.w) {
+                ball.dy = -ball.dy;
+                let hitPoint = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+                ball.dx = hitPoint * 5 + (Math.random()-0.5)*2;
+                playSound(150, 'square', 0.1);
+            } else { endLevel(false); }
+        }
+        ball.x += ball.dx; ball.y += ball.dy;
+        requestAnimationFrame(draw);
+    }
+
+    function shareGame() {
+        const text = `أنا يوسف مصطفى، أدعوكم لتحدي أسطورة خوفو! مدرسة الفريق عبد الغني الجمصي.`;
+        if (navigator.share) navigator.share({ title: 'أسطورة خوفو', text: text, url: window.location.href });
+        else window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text + " " + window.location.href)}`);
+    }
+
+    // التحكم بالماوس واللمس
+    const movePaddle = (e) => {
+        let rect = canvas.getBoundingClientRect();
+        let clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        paddle.x = (clientX - rect.left) * (canvas.width / rect.width) - paddle.w/2;
+    };
+    window.addEventListener("mousemove", movePaddle);
+    window.addEventListener("touchmove", (e) => { movePaddle(e); e.preventDefault(); }, {passive: false});
+</script>
+</body>
+</html>
